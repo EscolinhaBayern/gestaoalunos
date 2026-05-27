@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>Bayern Futsal - Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800;900&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Poppins', sans-serif; background: #000000; min-height: 100vh; }
+        
+        .tela-login {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #000000; display: flex; justify-content: center; align-items: center; z-index: 1000;
+        }
+        .card-login {
+            background: #ffffff; padding: 40px 30px; border-radius: 30px; width: 90%; max-width: 400px;
+            text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+        .card-login i { font-size: 60px; color: #cc0000; margin-bottom: 20px; }
+        .card-login h2 { margin-bottom: 10px; color: #000000; font-size: 1.5rem; }
+        .card-login p { color: #666; font-size: 14px; margin-bottom: 30px; }
+        .card-login input { width: 100%; padding: 14px; border: 2px solid #ddd; border-radius: 30px; font-size: 16px; margin-bottom: 20px; }
+        .card-login button { width: 100%; padding: 14px; background: #000000; border: none; border-radius: 30px; font-size: 16px; font-weight: bold; cursor: pointer; color: #ffffff; }
+        .erro { color: #cc0000; font-size: 14px; margin-top: 10px; display: none; }
+        
+        .tela-painel { display: none; padding: 15px; max-width: 1400px; margin: 0 auto; }
+        
+        .header {
+            background: #000000; padding: 20px; border-radius: 20px; margin-bottom: 20px;
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; border-left: 5px solid #cc0000;
+        }
+        .header h1 { color: #ffffff; font-size: 1.2rem; }
+        .btn-sair { background: #cc0000; color: white; border: none; padding: 10px 20px; border-radius: 30px; cursor: pointer; font-weight: bold; }
+        
+        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 25px; }
+        .stat-card { background: #000000; padding: 20px; border-radius: 20px; text-align: center; color: white; border-bottom: 3px solid #cc0000; }
+        .stat-card i { font-size: 28px; color: #cc0000; margin-bottom: 10px; }
+        .stat-card .numero { font-size: 28px; font-weight: bold; }
+        .stat-card .label { font-size: 11px; color: #ccc; }
+        .stat-card.beneficiado { background: #ff8c00; border-bottom-color: #000; }
+        
+        .botoes-rapidos { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+        .btn-rapido { background: #000000; color: #ffffff; border: none; padding: 10px 18px; border-radius: 30px; cursor: pointer; font-weight: 600; font-size: 13px; border: 1px solid #cc0000; transition: 0.3s; }
+        .btn-rapido:hover { background: #cc0000; color: white; }
+        
+        .filtros { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; padding: 15px; background: #f5f5f5; border-radius: 20px; }
+        .filtros select, .filtros button { padding: 10px 15px; border-radius: 30px; border: 1px solid #ddd; cursor: pointer; font-size: 13px; }
+        .filtros button { background: #000000; color: white; border: none; }
+        .filtros button:hover { background: #cc0000; }
+        
+        .busca-area { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .busca-area input { flex: 1; padding: 12px 18px; border: 1px solid #ddd; border-radius: 30px; min-width: 200px; font-size: 14px; }
+        
+        .tabela-container { overflow-x: auto; background: white; border-radius: 20px; padding: 10px; -webkit-overflow-scrolling: touch; }
+        table { width: 100%; border-collapse: collapse; min-width: 1200px; }
+        th, td { padding: 12px 8px; text-align: left; border-bottom: 1px solid #eee; font-size: 12px; vertical-align: middle; }
+        th { background: #000000; color: #ffffff; font-weight: 600; }
+        tr:hover { background: #f9f9f9; }
+        
+        .btn-acao { background: #000000; color: #ffffff; border: none; padding: 5px 10px; border-radius: 20px; cursor: pointer; margin: 2px; font-size: 10px; }
+        .btn-whats { background: #25D366; color: white; }
+        .btn-pagar { background: #008000; color: white; }
+        .btn-desmarcar { background: #ff8c00; color: white; }
+        .btn-excluir { background: #cc0000; color: white; }
+        .btn-beneficiado { background: #ff8c00; color: white; }
+        .btn-remover-beneficio { background: #ff6600; color: white; }
+        
+        .status-pago { color: #008000; font-weight: bold; }
+        .status-pendente { color: #cc0000; font-weight: bold; }
+        .status-beneficiado { color: #ff8c00; font-weight: bold; }
+        
+        .toast {
+            position: fixed; bottom: 20px; right: 20px; left: 20px; background: #000000; color: #ffffff;
+            padding: 12px 20px; border-radius: 50px; z-index: 999; animation: fadeOut 3s forwards; border-left: 4px solid #cc0000; text-align: center; font-size: 14px;
+        }
+        @keyframes fadeOut { 0% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+        
+        @media (max-width: 700px) {
+            .stats { grid-template-columns: repeat(2, 1fr); }
+            .header h1 { font-size: 14px; }
+            .btn-rapido { font-size: 11px; padding: 8px 12px; }
+            th, td { font-size: 10px; padding: 8px 4px; }
+            .btn-acao { font-size: 9px; padding: 3px 6px; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="telaLogin" class="tela-login">
+    <div class="card-login">
+        <i class="fas fa-futbol"></i>
+        <h2>Area do Administrador</h2>
+        <p>Digite a senha para acessar o painel</p>
+        <input type="password" id="inputSenha" placeholder="Digite a senha">
+        <button id="btnEntrar"><i class="fas fa-lock"></i> ENTRAR</button>
+        <div id="msgErro" class="erro">Senha incorreta! Tente novamente.</div>
+    </div>
+</div>
+
+<div id="telaPainel" class="tela-painel">
+    <div class="header">
+        <h1><i class="fas fa-user-shield"></i> PAINEL ADMIN - BAYERN FUTSAL</h1>
+        <button id="btnSairAdmin" class="btn-sair"><i class="fas fa-sign-out-alt"></i> SAIR</button>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="botoes-rapidos">
+        <button id="btnImprimirInadimplentes" class="btn-rapido"><i class="fas fa-print"></i> Imprimir Inadimplentes</button>
+        <button id="btnImprimirRelatorio" class="btn-rapido"><i class="fas fa-print"></i> Imprimir Relatorio</button>
+        <button id="btnLimparFiltros" class="btn-rapido"><i class="fas fa-eraser"></i> Limpar Filtros</button>
+        <button id="btnVerificarExpirados" class="btn-rapido"><i class="fas fa-clock"></i> Verificar Vencidos</button>
+    </div>
+    <div class="filtros">
+        <select id="filtroHorario">
+            <option value="">Todos horarios</option>
+            <option>Kids ao SUB14 - 15:30 as 17:00</option>
+            <option>SUB15 ao SUB17 - 17:00 as 19:40</option>
+        </select>
+        <select id="filtroPagamento">
+            <option value="">Todos</option>
+            <option value="pago">Pagos</option>
+            <option value="pendente">Pendentes</option>
+        </select>
+        <select id="filtroBeneficiado">
+            <option value="">Todos</option>
+            <option value="sim">Beneficiados</option>
+            <option value="nao">Nao Beneficiados</option>
+        </select>
+        <button id="btnAplicarFiltro"><i class="fas fa-filter"></i> Aplicar</button>
+    </div>
+    <div class="busca-area">
+        <input type="text" id="buscaAluno" placeholder="Buscar aluno por nome...">
+    </div>
+    <div class="tabela-container">
+        <table id="tabelaAlunos">
+            <thead><tr><th>Foto</th><th>Nome</th><th>Idade</th><th>Responsavel</th><th>Telefone</th><th>Horario</th><th>Status</th><th>Ultimo Pagamento</th><th>Acoes</th></tr></thead>
+            <tbody id="corpoTabela"></tbody>
+        </table>
+    </div>
+</div>
+<script>
+(function() {
+    const SUPABASE_URL = "https://jnnxfedivogxgktrqyvj.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_nH9G3-D7f_ecTq73tDM6ZQ_IZNrotOz";
+    const SENHA_ADMIN = "998877665544332211BAYERN";
+    
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    let todosAlunos = [];
+
+    function mostrarToast(msg, cor) {
+        cor = cor || '#000000';
+        const toast = document.createElement('div');
+        toast.className = 'toast';
+        toast.style.background = cor;
+        toast.innerHTML = msg;
+        document.body.appendChild(toast);
+        setTimeout(function() { toast.remove(); }, 4000);
+    }
+
+    function formatarData(data) {
+        if (!data || data === '-') return '-';
+        var partes = data.split('-');
+        if (partes.length === 3) {
+            return partes[2] + '/' + partes[1] + '/' + partes[0];
+        }
+        return data;
+    }
+
+    function escaparTexto(texto) {
+        if (!texto) return '-';
+        return String(texto).replace(/"/g, '&quot;').replace(/\n/g, ' ').trim();
+    }
+
+    async function verificarPagamentosExpirados() {
+        var trintaDiasAtras = new Date();
+        trintaDiasAtras.setDate(trintaDiasAtras.getDate() - 30);
+        
+        var { data, error } = await supabaseClient
+            .from('matriculas')
+            .select('id, mensalidade_paga, data_ultimo_pagamento, beneficiado')
+            .eq('mensalidade_paga', true)
+            .eq('beneficiado', false);
+        
+        if (error) {
+            console.error(error);
+            return;
+        }
+        
+        var atualizados = 0;
+        for (var i = 0; i < data.length; i++) {
+            var aluno = data[i];
+            if (aluno.data_ultimo_pagamento) {
+                var dataPagamento = new Date(aluno.data_ultimo_pagamento.split(' ')[0]);
+                if (dataPagamento < trintaDiasAtras) {
+                    await supabaseClient.from('matriculas').update({ mensalidade_paga: false }).eq('id', aluno.id);
+                    atualizados++;
+                }
+            }
+        }
+        
+        if (atualizados > 0) {
+            mostrarToast(atualizados + " pagamentos expirados e voltaram para pendente!", '#ff8c00');
+            await carregarAlunos();
+            exibirTabela();
+            atualizarStats();
+        } else {
+            mostrarToast("Nenhum pagamento expirado!", '#008000');
+        }
+    }
+
+    async function carregarAlunos() {
+        var { data, error } = await supabaseClient.from('matriculas').select('*');
+        if (error) {
+            console.error(error);
+            return [];
+        }
+        todosAlunos = data || [];
+        return todosAlunos;
+    }
+    async function atualizarStats() {
+    await carregarAlunos();
+    var total = todosAlunos.length;
+    var pagantes = 0;
+    var beneficiados = 0;
+    for (var i = 0; i < todosAlunos.length; i++) {
+        var a = todosAlunos[i];
+        var isBeneficiado = (a.beneficiado === true);
+        if (isBeneficiado) {
+            beneficiados++;
+        } else if (a.mensalidade_paga === true) {
+            pagantes++;
+        }
+    }
+    var inadimplentes = total - pagantes - beneficiados;
+    var faturamento = pagantes * 30;
+    
+    document.getElementById('stats').innerHTML = `
+        <div class="stat-card"><i class="fas fa-users"></i><div class="numero">${total}</div><div class="label">Total de Alunos</div></div>
+        <div class="stat-card"><i class="fas fa-check-circle"></i><div class="numero">${pagantes}</div><div class="label">Pagantes (R$30)</div></div>
+        <div class="stat-card beneficiado"><i class="fas fa-gift"></i><div class="numero">${beneficiados}</div><div class="label">Beneficiados</div></div>
+        <div class="stat-card vermelho"><i class="fas fa-exclamation-triangle"></i><div class="numero">${inadimplentes}</div><div class="label">Inadimplentes</div></div>
+        <div class="stat-card"><i class="fas fa-dollar-sign"></i><div class="numero">R$ ${faturamento}</div><div class="label">Faturamento Mensal</div></div>
+    `;
+}
+
+async function marcarBeneficiado(id, nome) {
+    if (confirm("Marcar " + nome + " como BENEFICIADO? Este aluno nao precisara pagar mensalidade.")) {
+        var { error } = await supabaseClient.from('matriculas').update({ 
+            beneficiado: true, mensalidade_paga: false
+        }).eq('id', id);
+        if (error) {
+            mostrarToast("Erro: " + error.message, '#8b0000');
+        } else {
+            mostrarToast(nome + " agora e BENEFICIADO!", '#ff8c00');
+            await carregarAlunos();
+            exibirTabela();
+            atualizarStats();
+        }
+    }
+}
+
+async function removerBeneficio(id, nome) {
+    if (confirm("Remover beneficio de " + nome + "? O aluno voltara a pagar mensalidade normalmente.")) {
+        var { error } = await supabaseClient.from('matriculas').update({ beneficiado: false }).eq('id', id);
+        if (error) {
+            mostrarToast("Erro: " + error.message, '#8b0000');
+        } else {
+            mostrarToast("Beneficio de " + nome + " removido!", '#ff8c00');
+            await carregarAlunos();
+            exibirTabela();
+            atualizarStats();
+        }
+    }
+}
+
+async function marcarPagamento(id, nome) {
+    if (confirm("Confirmar pagamento da mensalidade de " + nome + "?")) {
+        var dataAtual = new Date().toLocaleString('pt-BR');
+        var { error } = await supabaseClient.from('matriculas').update({ 
+            mensalidade_paga: true, data_ultimo_pagamento: dataAtual, beneficiado: false
+        }).eq('id', id);
+        if (error) {
+            mostrarToast("Erro: " + error.message, '#8b0000');
+        } else {
+            mostrarToast("Pagamento de " + nome + " registrado! Valido por 30 dias.", '#008000');
+            await carregarAlunos();
+            exibirTabela();
+            atualizarStats();
+        }
+    }
+}
+
+async function desmarcarPagamento(id, nome) {
+    if (confirm("Remover pagamento de " + nome + "? A mensalidade voltara para PENDENTE.")) {
+        var { error } = await supabaseClient.from('matriculas').update({ mensalidade_paga: false }).eq('id', id);
+        if (error) {
+            mostrarToast("Erro: " + error.message, '#8b0000');
+        } else {
+            mostrarToast("Pagamento de " + nome + " removido!", '#ff8c00');
+            await carregarAlunos();
+            exibirTabela();
+            atualizarStats();
+        }
+    }
+}
+// IMPRIMIR FICHA
+function imprimirFichaAluno(aluno) {
+    var categoria = (aluno.horario_treino && aluno.horario_treino.includes('SUB15')) ? 'SUB15 ao SUB17' : 'Kids ao SUB14';
+    var dataAtual = new Date().toLocaleDateString('pt-BR');
+    var isBeneficiado = (aluno.beneficiado === true);
+    var dataNascAluno = formatarData(aluno.data_nascimento);
+    var dataNascResp = formatarData(aluno.data_nasc_responsavel);
+    var dataCadastro = formatarData(aluno.data_cadastro) || dataAtual;
+    var dataUltimoPagamento = aluno.data_ultimo_pagamento ? formatarData(aluno.data_ultimo_pagamento.split(' ')[0]) + ' ' + (aluno.data_ultimo_pagamento.split(' ')[1] || '') : '-';
+    var statusPagamento = isBeneficiado ? 'BENEFICIADO - ISENTO' : (aluno.mensalidade_paga ? 'PAGO' : 'PENDENTE');
+    var corStatus = isBeneficiado ? '#ff8c00' : (aluno.mensalidade_paga ? '#008000' : '#cc0000');
+    var fotoHtml = aluno.url_foto_aluno ? '<img src="' + aluno.url_foto_aluno + '" style="width: 100px; height: 100px; object-fit: cover; border-radius: 50%; border: 2px solid #cc0000;">' : '<div style="width: 100px; height: 100px; background: #eee; border-radius: 50%; display: flex; align-items: center; justify-content: center;"><i class="fas fa-user" style="font-size: 40px; color: #999;"></i></div>';
+    
+    var html = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Ficha - ' + escaparTexto(aluno.nome) + '</title><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet"><style>*{margin:0;padding:0;box-sizing:border-box;}body{font-family:"Poppins",Arial,sans-serif;margin:0;padding:15px;background:white;font-size:11px;}.ficha{max-width:800px;margin:0 auto;}.header{text-align:center;border-bottom:2px solid #cc0000;padding-bottom:10px;margin-bottom:15px;}.header h1{color:#000;font-size:18px;margin:0;}.header p{color:#555;font-size:9px;margin:3px 0;}.foto-aluno{text-align:center;margin-bottom:10px;}.secao{background:#000;color:#fff;padding:5px;border-radius:5px;margin:10px 0 8px 0;font-size:11px;}.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;}.grid-item{border-bottom:1px solid #eee;padding:3px;}.assinatura{text-align:center;margin-top:15px;padding-top:10px;border-top:1px solid #ccc;font-size:9px;}@media print{body{padding:0;}}</style></head><body><div class="ficha"><div class="header"><h1>ESCOLINHA BAYERN FUTSAL</h1><p>Orobo PE - @escolinha_bayern | Treinador: Edivaldo Joao da Silva</p><p><strong>FICHA DE MATRICULA</strong></p></div><div class="foto-aluno">' + fotoHtml + '<p style="margin-top:3px;font-size:8px;">Foto do Aluno</p></div><div class="secao">DADOS DO ALUNO</div><div class="grid"><div class="grid-item"><strong>Nome:</strong> ' + escaparTexto(aluno.nome) + '</div><div class="grid-item"><strong>Nascimento:</strong> ' + dataNascAluno + '</div><div class="grid-item"><strong>Idade:</strong> ' + (aluno.idade || '-') + ' anos</div><div class="grid-item"><strong>CPF/Certidao:</strong> ' + (aluno.cpf_certidao || '-') + '</div><div class="grid-item"><strong>Endereco:</strong> ' + escaparTexto(aluno.endereco_aluno) + '</div><div class="grid-item"><strong>Posicao:</strong> ' + (aluno.posicao || '-') + '</div><div class="grid-item"><strong>Pe:</strong> ' + (aluno.pe_dominante || '-') + '</div><div class="grid-item"><strong>Categoria:</strong> ' + categoria + '</div></div><div class="secao">DADOS DO RESPONSAVEL</div><div class="grid"><div class="grid-item"><strong>Nome:</strong> ' + escaparTexto(aluno.responsavel) + '</div><div class="grid-item"><strong>CPF:</strong> ' + (aluno.cpf_responsavel || '-') + '</div><div class="grid-item"><strong>RG:</strong> ' + (aluno.rg_responsavel || '-') + '</div><div class="grid-item"><strong>Nascimento:</strong> ' + dataNascResp + '</div><div class="grid-item"><strong>Parentesco:</strong> ' + (aluno.parentesco || '-') + '</div><div class="grid-item"><strong>WhatsApp:</strong> ' + (aluno.telefone || '-') + '</div><div class="grid-item"><strong>Endereco:</strong> ' + escaparTexto(aluno.endereco_responsavel) + '</div></div><div class="secao">SAUDE E EMERGENCIA</div><div class="grid"><div class="grid-item"><strong>Alergias:</strong> ' + (aluno.alergia || 'NAO') + '</div><div class="grid-item"><strong>Medicamentos:</strong> ' + (aluno.medicamento || 'NAO') + '</div><div class="grid-item"><strong>Restricoes:</strong> ' + (aluno.restricao || 'NAO') + '</div><div class="grid-item"><strong>Emergencia:</strong> ' + (aluno.emergencia || '-') + '</div></div><div class="secao">INFORMACOES DO TREINO</div><div class="grid"><div class="grid-item"><strong>Horario:</strong> ' + (aluno.horario_treino || '-') + '</div><div class="grid-item"><strong>Dias:</strong> Seg, Qua, Sex</div><div class="grid-item"><strong>Local:</strong> Quadra Paulo Freire</div><div class="grid-item"><strong>Status:</strong> <span style="color:' + corStatus + ';">' + statusPagamento + '</span></div><div class="grid-item"><strong>Ultimo pagamento:</strong> ' + dataUltimoPagamento + '</div></div><div class="assinatura"><p>_________________________________________</p><p>Assinatura do Responsavel</p><p><strong>Data da Matricula:</strong> ' + dataCadastro + '</p></div></div><script>window.print();<\/script></body></html>';
+    
+    var janela = window.open('', '_blank');
+    janela.document.write(html);
+    janela.document.close();
+}
+function imprimirInadimplentes() {
+    var inadimplentes = [];
+    for (var i = 0; i < todosAlunos.length; i++) {
+        var a = todosAlunos[i];
+        if (a.mensalidade_paga !== true && a.beneficiado !== true) {
+            inadimplentes.push(a);
+        }
+    }
+    if (inadimplentes.length === 0) {
+        mostrarToast("Nao ha alunos inadimplentes!", '#008000');
+        return;
+    }
+    var cards = '';
+    for (var j = 0; j < inadimplentes.length; j++) {
+        var a = inadimplentes[j];
+        var nome = escaparTexto(a.nome);
+        var fotoHtml = a.url_foto_aluno ? '<img src="' + a.url_foto_aluno + '" style="width: 70px; height: 70px; object-fit: cover; border-radius: 50%; border: 2px solid #cc0000;">' : '<div style="width: 70px; height: 70px; background: #f0f0f0; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 2px solid #cc0000;"><i class="fas fa-user" style="font-size: 30px; color: #999;"></i></div>';
+        cards += '<div style="display: flex; align-items: center; gap: 15px; padding: 12px; border-bottom: 1px solid #eee;">' + fotoHtml + '<div style="flex: 1;"><strong style="font-size: 15px; color:#cc0000;">' + nome + ' - EM ATRASO</strong></div></div>';
+    }
+    var html = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Inadimplentes</title><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet"><style>body{font-family:"Poppins",Arial,sans-serif;margin:0;padding:25px;background:white;}.header{text-align:center;border-bottom:3px solid #cc0000;padding-bottom:15px;margin-bottom:20px;}.header h2{color:#cc0000;margin:0;}.header p{margin:5px 0;}.footer{text-align:center;margin-top:25px;padding-top:15px;border-top:1px solid #ccc;font-size:10px;}@media print{body{padding:0;}}</style></head><body><div class="header"><h2>RELATORIO DE INADIMPLENTES</h2><p>Escolinha Bayern Futsal - Orobo PE</p><p><strong>Total de alunos em atraso: ' + inadimplentes.length + '</strong></p><p>Gerado em: ' + new Date().toLocaleDateString('pt-BR') + '</p></div>' + cards + '<div class="footer"><p>@escolinha_bayern | Quadra Paulo Freire - Orobo/PE</p></div><script>window.print();<\/script></body></html>';
+    var janela = window.open('', '_blank');
+    janela.document.write(html);
+    janela.document.close();
+}
+
+function imprimirRelatorioGeral() {
+    if (todosAlunos.length === 0) {
+        mostrarToast("Nenhum aluno cadastrado!", '#8b0000');
+        return;
+    }
+    var alunosOrdenados = [...todosAlunos];
+    alunosOrdenados.sort(function(a, b) {
+        var idadeA = parseInt(a.idade) || 0;
+        var idadeB = parseInt(b.idade) || 0;
+        return idadeA - idadeB;
+    });
+    var linhas = '';
+    for (var i = 0; i < alunosOrdenados.length; i++) {
+        var a = alunosOrdenados[i];
+        var nome = escaparTexto(a.nome);
+        var idade = a.idade || '-';
+        var dataNasc = formatarData(a.data_nascimento);
+        linhas += '<tr>';
+        linhas += '<td style="padding: 8px;">' + (i+1) + '</div>';
+        linhas += '<td style="padding: 8px;"><strong>' + nome + '</strong></div>';
+        linhas += '<td style="padding: 8px;">' + idade + ' anos</div>';
+        linhas += '<td style="padding: 8px;">' + dataNasc + '</div>';
+        linhas += '</tr>';
+    }
+    var html = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Relatorio Geral</title><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet"><style>' +
+        'body{font-family:"Poppins",Arial,sans-serif;margin:0;padding:25px;background:white;}' +
+        '.header{text-align:center;border-bottom:3px solid #cc0000;padding-bottom:15px;margin-bottom:25px;}' +
+        '.header h1{color:#000;margin:0;}' +
+        '.header p{color:#555;margin:5px 0;}' +
+        'table{width:100%;border-collapse:collapse;margin-top:20px;}' +
+        'th{background:#000;color:#fff;padding:10px;text-align:left;}' +
+        'td{padding:8px;border-bottom:1px solid #ddd;}' +
+        '.footer{text-align:center;margin-top:25px;padding-top:15px;border-top:1px solid #ccc;}' +
+        '@media print{body{padding:0;}}' +
+        '</style></head><body>' +
+        '<div class="header">' +
+        '<h1>ESCOLINHA BAYERN FUTSAL</h1>' +
+        '<p>Orobo PE - @escolinha_bayern</p>' +
+        '<p><strong>RELATORIO GERAL DE ALUNOS</strong></p>' +
+        '<p>Gerado em: ' + new Date().toLocaleDateString('pt-BR') + '</p>' +
+        '<p><strong>Ordenado por idade (do mais novo ao mais velho)</strong></p>' +
+        '</div>' +
+        '<table><thead><tr><th>#</th><th>Nome do Aluno</th><th>Idade</th><th>Data de Nascimento</th></tr></thead><tbody>' + linhas + '</tbody></table>' +
+        '<div class="footer">' +
+        '<p><strong>TOTAL DE ALUNOS: ' + todosAlunos.length + '</strong></p>' +
+        '<p>Documento gerado eletronicamente</p>' +
+        '</div>' +
+        '<script>window.print();<\/script>' +
+        '</body></html>';
+    var janela = window.open('', '_blank');
+    janela.document.write(html);
+    janela.document.close();
+}
+function imprimirComprovante(aluno) {
+    if (!aluno.mensalidade_paga && aluno.beneficiado !== true) {
+        mostrarToast("Este aluno nao tem pagamento registrado!", '#8b0000');
+        return;
+    }
+    var dataAtual = new Date();
+    var dia = dataAtual.toLocaleDateString('pt-BR');
+    var hora = dataAtual.toLocaleTimeString('pt-BR');
+    var validade = new Date();
+    validade.setDate(validade.getDate() + 30);
+    var isBeneficiado = (aluno.beneficiado === true);
+    var html = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Comprovante - ' + escaparTexto(aluno.nome) + '</title><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet"><style>body{font-family:"Poppins",Arial,sans-serif;margin:0;padding:30px;background:#f0f0f0;display:flex;justify-content:center;align-items:center;min-height:100vh;}.comprovante{background:white;padding:30px;max-width:450px;width:100%;border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,0.2);border-left:5px solid #cc0000;}.comprovante h1{color:#000;text-align:center;font-size:24px;margin-bottom:5px;}.comprovante .sub{text-align:center;color:#666;font-size:12px;margin-bottom:20px;}.comprovante .linha{border-bottom:2px solid #cc0000;margin:15px 0;}.comprovante .info p{margin:8px 0;font-size:14px;}.comprovante .status-pago{color:#008000;font-weight:bold;font-size:16px;}.comprovante .status-beneficiado{color:#ff8c00;font-weight:bold;font-size:16px;}.comprovante .assinatura{text-align:center;margin-top:25px;padding-top:20px;border-top:1px solid #ccc;font-size:11px;}@media print{body{background:white;padding:0;}.comprovante{box-shadow:none;}}</style></head><body><div class="comprovante"><h1>BAYERN FUTSAL</h1><div class="sub">Orobo PE - @escolinha_bayern</div><div class="linha"></div><h3 style="text-align:center;">' + (isBeneficiado ? 'DECLARACAO DE BENEFICIO' : 'COMPROVANTE DE PAGAMENTO') + '</h3><div class="info"><p><strong>Aluno:</strong> ' + escaparTexto(aluno.nome) + '</p><p><strong>Responsavel:</strong> ' + escaparTexto(aluno.responsavel) + '</p>' + (!isBeneficiado ? '<p><strong>Valor:</strong> R$ 30,00 (Mensalidade)</p><p><strong>Data do pagamento:</strong> ' + dia + ' as ' + hora + '</p>' : '<p><strong>Beneficio:</strong> Aluno isento de mensalidade</p>') + '<p><strong>Status:</strong> <span class="' + (isBeneficiado ? 'status-beneficiado' : 'status-pago') + '">' + (isBeneficiado ? 'BENEFICIADO' : 'PAGO') + '</span></p>' + (!isBeneficiado ? '<p><strong>Valido ate:</strong> ' + validade.toLocaleDateString('pt-BR') + '</p>' : '') + '</div><div class="linha"></div><div class="assinatura"><p>_________________________________________</p><p>Assinatura do Responsavel Financeiro</p><p>Escolinha Bayern Futsal</p></div></div><script>window.print();<\/script></body></html>';
+    var janela = window.open('', '_blank');
+    janela.document.write(html);
+    janela.document.close();
+}
+
+function verDocumentos(aluno) {
+    var html = '<div style="font-family: Arial, sans-serif; max-width: 500px; margin: 0 auto;"><h3 style="text-align:center; color:#cc0000;">Documentos do Aluno</h3><hr style="border-color:#cc0000;"><div style="margin-bottom: 20px;"><h4>Foto do Aluno</h4>';
+    if (aluno.url_foto_aluno) {
+        html += '<img src="' + aluno.url_foto_aluno + '" style="width: 200px; height: 200px; object-fit: cover; border-radius: 10px; border: 2px solid #cc0000;">';
+    } else {
+        html += '<div style="width: 200px; height: 200px; background: #eee; border-radius: 10px; display: flex; align-items: center; justify-content: center;"><i class="fas fa-user" style="font-size: 50px; color: #999;"></i></div>';
+    }
+    html += '</div><div style="margin-bottom: 20px;"><h4>Documento do Aluno (CPF/Certidao)</h4>';
+    if (aluno.url_documento_aluno) {
+        html += '<img src="' + aluno.url_documento_aluno + '" style="max-width: 100%; border-radius: 10px; border: 1px solid #ddd;">';
+    } else {
+        html += '<p style="color:#999;">Nenhum documento anexado</p>';
+    }
+    html += '</div><div style="margin-bottom: 20px;"><h4>RG do Responsavel</h4>';
+    if (aluno.url_rg_responsavel) {
+        html += '<img src="' + aluno.url_rg_responsavel + '" style="max-width: 100%; border-radius: 10px; border: 1px solid #ddd;">';
+    } else {
+        html += '<p style="color:#999;">Nenhum RG anexado</p>';
+    }
+    html += '</div><hr style="border-color:#cc0000;"><p style="text-align:center; font-size:12px;">@escolinha_bayern</p></div>';
+    
+    var modal = document.createElement('div');
+    modal.style.position = 'fixed';
+    modal.style.top = '0';
+    modal.style.left = '0';
+    modal.style.width = '100%';
+    modal.style.height = '100%';
+    modal.style.background = 'rgba(0,0,0,0.9)';
+    modal.style.zIndex = '2000';
+    modal.style.display = 'flex';
+    modal.style.justifyContent = 'center';
+    modal.style.alignItems = 'center';
+    modal.style.flexDirection = 'column';
+    modal.style.padding = '20px';
+    
+    var content = document.createElement('div');
+    content.style.background = 'white';
+    content.style.borderRadius = '20px';
+    content.style.padding = '20px';
+    content.style.maxWidth = '90%';
+    content.style.maxHeight = '80%';
+    content.style.overflow = 'auto';
+    content.innerHTML = html;
+    
+    var closeBtn = document.createElement('button');
+    closeBtn.innerHTML = 'FECHAR';
+    closeBtn.style.background = '#cc0000';
+    closeBtn.style.color = 'white';
+    closeBtn.style.border = 'none';
+    closeBtn.style.padding = '10px 20px';
+    closeBtn.style.borderRadius = '30px';
+    closeBtn.style.marginTop = '15px';
+    closeBtn.style.cursor = 'pointer';
+    closeBtn.onclick = function() { modal.remove(); };
+    
+    modal.appendChild(content);
+    modal.appendChild(closeBtn);
+    document.body.appendChild(modal);
+}
+    async function exibirTabela(filtroNome, filtroHor, filtroPag, filtroBeneficiado) {
+        filtroNome = filtroNome || '';
+        filtroHor = filtroHor || '';
+        filtroPag = filtroPag || '';
+        filtroBeneficiado = filtroBeneficiado || '';
+        await carregarAlunos();
+        var dados = [...todosAlunos];
+        
+        if (filtroNome) dados = dados.filter(function(a) { return a.nome && a.nome.toLowerCase().includes(filtroNome.toLowerCase()); });
+        if (filtroHor) dados = dados.filter(function(a) { return a.horario_treino === filtroHor; });
+        if (filtroPag === 'pago') dados = dados.filter(function(a) { return a.mensalidade_paga === true && a.beneficiado !== true; });
+        if (filtroPag === 'pendente') dados = dados.filter(function(a) { return a.mensalidade_paga !== true && a.beneficiado !== true; });
+        if (filtroBeneficiado === 'sim') dados = dados.filter(function(a) { return a.beneficiado === true; });
+        if (filtroBeneficiado === 'nao') dados = dados.filter(function(a) { return a.beneficiado !== true; });
+        
+        var tbody = document.getElementById('corpoTabela');
+        tbody.innerHTML = '';
+        
+        for (var idx = 0; idx < dados.length; idx++) {
+            var aluno = dados[idx];
+            var isBeneficiado = (aluno.beneficiado === true);
+            var statusText = '';
+            var statusClass = '';
+            if (isBeneficiado) {
+                statusText = 'BENEFICIADO';
+                statusClass = 'status-beneficiado';
+            } else if (aluno.mensalidade_paga) {
+                statusText = 'PAGO';
+                statusClass = 'status-pago';
+            } else {
+                statusText = 'PENDENTE';
+                statusClass = 'status-pendente';
+            }
+            var dataPagamento = aluno.data_ultimo_pagamento || '-';
+            var fotoHtml = aluno.url_foto_aluno ? '<img src="' + aluno.url_foto_aluno + '" style="width: 45px; height: 45px; object-fit: cover; border-radius: 50%; border: 2px solid #cc0000;">' : '<div style="width: 45px; height: 45px; background: #eee; border-radius: 50%; display: flex; align-items: center; justify-content: center;"><i class="fas fa-user" style="font-size: 20px; color: #999;"></i></div>';
+            var nomeLimpo = (aluno.nome || '-').replace(/\n/g, ' ').trim();
+            var responsavelLimpo = (aluno.responsavel || '-').replace(/\n/g, ' ').trim();
+            
+            var tr = document.createElement('tr');
+            tr.innerHTML = '<td style="padding: 8px; text-align: center;">' + fotoHtml + '</div><td style="padding: 12px 8px;"><strong>' + nomeLimpo + '</strong></div><td style="padding: 12px 8px;">' + (aluno.idade || '-') + ' anos</div><td style="padding: 12px 8px;">' + responsavelLimpo + '</div><td style="padding: 12px 8px;">' + (aluno.telefone || '-') + '</div><td style="padding: 12px 8px;">' + (aluno.horario_treino || '-') + '</div><td style="padding: 12px 8px;"><span class="' + statusClass + '">' + statusText + '</span></div><td style="padding: 12px 8px;">' + dataPagamento + '</div><td style="padding: 12px 8px;"><button class="btn-acao" onclick="imprimirFichaAluno(' + JSON.stringify(aluno).replace(/"/g, '&quot;') + ')"><i class="fas fa-print"></i> Ficha</button><button class="btn-acao" onclick="verDocumentos(' + JSON.stringify(aluno).replace(/"/g, '&quot;') + ')"><i class="fas fa-image"></i> Docs</button><button class="btn-acao" onclick="verDetalhes(' + JSON.stringify(aluno).replace(/"/g, '&quot;') + ')"><i class="fas fa-eye"></i> Ver</button><button class="btn-acao btn-whats" onclick="enviarWhatsApp(' + JSON.stringify(aluno).replace(/"/g, '&quot;') + ')"><i class="fab fa-whatsapp"></i> WhatsApp</button>' + (!isBeneficiado ? (!aluno.mensalidade_paga ? '<button class="btn-acao btn-pagar" onclick="marcarPagamento(\'' + aluno.id + '\', \'' + nomeLimpo.replace(/'/g, "\\'") + '\')"><i class="fas fa-dollar-sign"></i> Pagar</button>' : '<button class="btn-acao btn-desmarcar" onclick="desmarcarPagamento(\'' + aluno.id + '\', \'' + nomeLimpo.replace(/'/g, "\\'") + '\')"><i class="fas fa-undo"></i> Remover</button>') : '<button class="btn-acao btn-remover-beneficio" onclick="removerBeneficio(\'' + aluno.id + '\', \'' + nomeLimpo.replace(/'/g, "\\'") + '\')"><i class="fas fa-times"></i> Remover Beneficio</button>') + (!isBeneficiado ? '<button class="btn-acao btn-beneficiado" onclick="marcarBeneficiado(\'' + aluno.id + '\', \'' + nomeLimpo.replace(/'/g, "\\'") + '\')"><i class="fas fa-gift"></i> Beneficiado</button>' : '') + '<button class="btn-acao btn-excluir" onclick="excluirAluno(\'' + aluno.id + '\', \'' + nomeLimpo.replace(/'/g, "\\'") + '\')"><i class="fas fa-trash"></i> Excluir</button><button class="btn-acao btn-imprimir" onclick="imprimirComprovante(' + JSON.stringify(aluno).replace(/"/g, '&quot;') + ')"><i class="fas fa-receipt"></i> Comprovante</button></div>';
+            tbody.appendChild(tr);
+        }
+    }
+
+    function verDetalhes(aluno) {
+        var isBeneficiado = (aluno.beneficiado === true);
+        var status = isBeneficiado ? 'BENEFICIADO' : (aluno.mensalidade_paga ? 'PAGO' : 'PENDENTE');
+        alert("DETALHES DO ALUNO\n\nNome: " + (aluno.nome || '-') + "\nNascimento: " + formatarData(aluno.data_nascimento) + "\nIdade: " + (aluno.idade || '-') + " anos\nCPF/Certidao: " + (aluno.cpf_certidao || '-') + "\nEndereco: " + (aluno.endereco_aluno || '-') + "\nPosicao: " + (aluno.posicao || '-') + "\nPe: " + (aluno.pe_dominante || '-') + "\n\nRESPONSAVEL\nNome: " + (aluno.responsavel || '-') + "\nWhatsApp: " + (aluno.telefone || '-') + "\nAlergias: " + (aluno.alergia || 'NAO') + "\nMedicamentos: " + (aluno.medicamento || 'NAO') + "\nEmergencia: " + (aluno.emergencia || 'NAO') + "\n\nStatus: " + status + "\nUltimo Pagamento: " + (aluno.data_ultimo_pagamento || '-'));
+    }
+
+    function enviarWhatsApp(aluno) {
+        var telefone = (aluno.telefone || '').replace(/\D/g, '');
+        if (!telefone || telefone.length < 10) {
+            mostrarToast("Numero invalido!", '#8b0000');
+            return;
+        }
+        var isBeneficiado = (aluno.beneficiado === true);
+        var mensagem = "ESCOLINHA BAYERN FUTSAL\n\nOla " + (aluno.responsavel || 'Responsavel') + ", tudo bem?\n\n";
+        if (isBeneficiado) {
+            mensagem += "INFORMACAO: Seu filho(a) " + (aluno.nome || '-') + " e BENEFICIADO e nao paga mensalidade.\n\n";
+        } else if (!aluno.mensalidade_paga) {
+            mensagem += "AVISO DE MENSALIDADE ATRASADA\n\nAluno: " + (aluno.nome || '-') + "\nValor: R$ 30,00\nSituacao: PENDENTE\n\nDADOS PARA PAGAMENTO PIX:\nChave: (81) 7905-9960\nTipo: Telefone\nTitular: Edivaldo Joao da Silva\n\nApos o pagamento, envie o comprovante.\n\n";
+        } else {
+            mensagem += "MENSALIDADE EM DIA! Obrigado pela pontualidade.\n\n";
+        }
+        mensagem += "Local: Quadra Paulo Freire - Orobo/PE\n@escolinha_bayern";
+        var url = "https://wa.me/55" + telefone + "?text=" + encodeURIComponent(mensagem);
+        window.open(url, '_blank');
+        mostrarToast("Abrindo WhatsApp", '#25D366');
+    }
+
+    async function excluirAluno(id, nome) {
+        if (confirm("ATENCAO! Excluir matricula de " + nome + "? Esta acao nao pode ser desfeita!")) {
+            var { error } = await supabaseClient.from('matriculas').delete().eq('id', id);
+            if (error) {
+                mostrarToast("Erro: " + error.message, '#8b0000');
+            } else {
+                mostrarToast(nome + " excluido com sucesso!", '#008000');
+                await carregarAlunos();
+                exibirTabela();
+                atualizarStats();
+            }
+        }
+    }
+
+    window.verDetalhes = verDetalhes;
+    window.verDocumentos = verDocumentos;
+    window.enviarWhatsApp = enviarWhatsApp;
+    window.marcarPagamento = marcarPagamento;
+    window.desmarcarPagamento = desmarcarPagamento;
+    window.excluirAluno = excluirAluno;
+    window.imprimirFichaAluno = imprimirFichaAluno;
+    window.imprimirComprovante = imprimirComprovante;
+    window.marcarBeneficiado = marcarBeneficiado;
+    window.removerBeneficio = removerBeneficio;
+
+    async function iniciarPainel() {
+        await carregarAlunos();
+        await atualizarStats();
+        await exibirTabela();
+        
+        document.getElementById('btnImprimirInadimplentes').onclick = imprimirInadimplentes;
+        document.getElementById('btnImprimirRelatorio').onclick = imprimirRelatorioGeral;
+        document.getElementById('btnLimparFiltros').onclick = function() {
+            document.getElementById('filtroHorario').value = '';
+            document.getElementById('filtroPagamento').value = '';
+            document.getElementById('filtroBeneficiado').value = '';
+            document.getElementById('buscaAluno').value = '';
+            exibirTabela();
+        };
+        document.getElementById('btnAplicarFiltro').onclick = function() {
+            exibirTabela(
+                document.getElementById('buscaAluno').value,
+                document.getElementById('filtroHorario').value,
+                document.getElementById('filtroPagamento').value,
+                document.getElementById('filtroBeneficiado').value
+            );
+        };
+        document.getElementById('buscaAluno').oninput = function(e) {
+            exibirTabela(
+                e.target.value,
+                document.getElementById('filtroHorario').value,
+                document.getElementById('filtroPagamento').value,
+                document.getElementById('filtroBeneficiado').value
+            );
+        };
+        document.getElementById('btnVerificarExpirados').onclick = verificarPagamentosExpirados;
+    }
+
+    document.getElementById('btnEntrar').onclick = function() {
+        var senha = document.getElementById('inputSenha').value;
+        if (senha === SENHA_ADMIN) {
+            document.getElementById('msgErro').style.display = 'none';
+            document.getElementById('telaLogin').style.display = 'none';
+            document.getElementById('telaPainel').style.display = 'block';
+            iniciarPainel();
+        } else {
+            document.getElementById('msgErro').style.display = 'block';
+        }
+    };
+    
+    document.getElementById('btnSairAdmin').onclick = function() {
+        document.getElementById('telaPainel').style.display = 'none';
+        document.getElementById('telaLogin').style.display = 'flex';
+        document.getElementById('inputSenha').value = '';
+    };
+    
+    setTimeout(function() { verificarPagamentosExpirados(); }, 2000);
+})();
+</script>
+</body>
+</html>
